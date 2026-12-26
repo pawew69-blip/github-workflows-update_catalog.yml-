@@ -1,1 +1,48 @@
-.github/workflows/
+
+name: Aktualizacja Atlasu Nieba AR
+
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Zainstaluj zależności
+        run: pip install requests Pillow
+
+      - name: Uruchom skrypt ETL (MAST API)
+        run: python etl_mast.py
+
+      - name: Skopiuj aplikację WebAR do folderu dist
+        run: cp index.html dist/index.html
+
+      - name: Przygotuj artefakt GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './dist'
+
+      - name: Opublikuj na GitHub Pages (HTTPS)
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+        
